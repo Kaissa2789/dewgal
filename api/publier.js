@@ -1,4 +1,4 @@
-import { db, stripe, json, readBody, clean, isEmail, decodeImage, PRIX, SITE } from './_lib.js';
+import { db, stripe, json, readBody, clean, isEmail, decodeImage, lireTranche, PRIX, SITE } from './_lib.js';
 
 // POST /api/publier → enregistre l'annonce + selfie, renvoie le lien de paiement Stripe
 async function traiter(req, res) {
@@ -19,6 +19,7 @@ async function traiter(req, res) {
     ville: clean(b.ville, 60),
     profession: clean(b.profession, 80),
     passions: clean(b.passions, 150),
+    ...lireTranche(b),
     enfants: ['0', '1', '2', '3', '4+'].includes(b.enfants) ? b.enfants : null,
     veut_enfants: ['oui', 'ouvert', 'non'].includes(b.veut_enfants) ? b.veut_enfants : null,
     description: clean(b.description, 400),
@@ -41,9 +42,9 @@ async function traiter(req, res) {
 
   const sb = db();
   let { data: row, error } = await sb.from('annonces').insert(annonce).select('id').single();
-  if (error && /passions|enfants/.test(error.message || '')) {
+  if (error && /passions|enfants|age_m/.test(error.message || '')) {
     // colonnes pas encore créées dans Supabase : on enregistre sans ces champs
-    const { passions, enfants, veut_enfants, ...base } = annonce;
+    const { passions, enfants, veut_enfants, age_min, age_max, ...base } = annonce;
     ({ data: row, error } = await sb.from('annonces').insert(base).select('id').single());
   }
   if (error) return json(res, 500, { error: 'Enregistrement impossible, réessayez.' });

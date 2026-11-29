@@ -128,3 +128,16 @@ export async function envoyerPush(sb, token, donnees) {
     }
   }));
 }
+
+// Tranche d'âge recherchée (par défaut ± 10 ans) et validation des champs du formulaire
+export function trancheAge(a) {
+  const min = Number.isInteger(a.age_min) ? a.age_min : Math.max(18, a.age - 10);
+  const max = Number.isInteger(a.age_max) ? a.age_max : a.age + 10;
+  return [min, max];
+}
+export function lireTranche(b) {
+  let min = parseInt(b.age_min, 10), max = parseInt(b.age_max, 10);
+  min = min >= 18 && min <= 99 ? min : null; max = max >= 18 && max <= 99 ? max : null;
+  if (min && max && min > max) [min, max] = [max, min];
+  return { age_min: min, age_max: max };
+}

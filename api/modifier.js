@@ -1,4 +1,4 @@
-import { db, json, readBody, clean, esc, decodeImage, sendEmail, flouUrl, SITE } from './_lib.js';
+import { db, json, readBody, clean, esc, decodeImage, sendEmail, flouUrl, lireTranche, SITE } from './_lib.js';
 
 // Modification d'une annonce par son auteur, via le lien secret reçu par email (?t=edit_token)
 //   GET  ?t=…                                  → champs modifiables
@@ -6,7 +6,7 @@ import { db, json, readBody, clean, esc, decodeImage, sendEmail, flouUrl, SITE }
 //   POST { t, action: 'photo', photo, flou }   → nouvelle photo en attente de vérification
 //   POST { t, action: 'retirer' }              → retire l'annonce
 const UUID = /^[0-9a-f-]{36}$/i;
-const CHAMPS = ['ville', 'profession', 'passions', 'enfants', 'veut_enfants', 'description', 'recherche'];
+const CHAMPS = ['ville', 'profession', 'passions', 'enfants', 'veut_enfants', 'description', 'recherche', 'age_min', 'age_max'];
 
 async function trouver(sb, t) {
   if (!UUID.test(t || '')) return null;
@@ -23,6 +23,7 @@ async function traiter(req, res) {
     const out = { id: a.id, prenom: a.prenom, age: a.age, genre: a.genre, status: a.status, expires_at: a.expires_at,
       flou: flouUrl(a.flou_path), photo_en_attente: Boolean(a.photo_attente_path) };
     for (const k of CHAMPS) out[k] = a[k] ?? '';
+    out.alertes = a.alertes !== false;
     return json(res, 200, out);
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'Méthode non autorisée' });
@@ -39,11 +40,16 @@ async function traiter(req, res) {
       enfants: ['0', '1', '2', '3', '4+'].includes(b.enfants) ? b.enfants : null,
       veut_enfants: ['oui', 'ouvert', 'non'].includes(b.veut_enfants) ? b.veut_enfants : null,
       description: clean(b.description, 400), recherche: clean(b.recherche, 500),
+      ...lireTranche(b), alertes: b.alertes !== false,
     };
     if (!maj.description || !maj.recherche) return json(res, 400, { error: 'La description et la recherche sont obligatoires.' });
-    const { error } = await sb.from('annonces').update(maj).eq('id', a.id);
+    let { error } = await sb.from('annonces').update(maj).eq('id', a.id);
+    if (error && /age_m|alertes/.test(error.message || '')) {
+      const { age_min, age_max, alertes, ...base } = maj;
+      ({ error } = await sb.from('annonces').update(base).eq('id', a.id));
+    }
     if (error) return json(res, 500, { error: 'Enregistrement impossible, réessayez.' });
-    const avant = CHAMPS.filter((k) => (a[k] ?? '') !== (maj[k] ?? '')).map((k) => `<p><b>${k}</b><br><s>${esc(a[k] ?? '')}</s><br>${esc(maj[k] ?? '')}</p>`).join('');
+    const avant = CHAMPS.filter((k) => String(a[k] ?? '') !== String(maj[k] ?? '')).map((k) => `<p><b>${k}</b><br><s>${esc(a[k] ?? '')}</s><br>${esc(maj[k] ?? '')}</p>`).join('');
     if (admin && avant) await sendEmail({ to: admin, subject: `✏️ Annonce modifiée · ${a.prenom} (N°${a.id})`, html: `<p>${esc(a.prenom)} a modifié son annonce N°${a.id} :</p>${avant}<p>Si quelque chose ne va pas : Supabase → annonces, ou « Retirer » dans l’admin.</p>` });
     return json(res, 200, { ok: true });
   }

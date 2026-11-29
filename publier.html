@@ -71,7 +71,12 @@
     </div>
     <label for="passions">Vos passions (facultatif)<input id="passions" name="passions" maxlength="150" placeholder="Cuisine, voyages, lecture, sport…"></label>
     <label for="description">Vous en quelques mots<textarea id="description" name="description" required maxlength="400" placeholder="Votre caractère, vos passions, votre façon de vivre…"></textarea></label>
-    <label for="recherche">Ce que vous recherchez<textarea id="recherche" name="recherche" required maxlength="500" placeholder="Tranche d'âge, valeurs, projet de mariage, enfants…"></textarea></label>
+    <label for="recherche">Ce que vous recherchez<textarea id="recherche" name="recherche" required maxlength="500" placeholder="Valeurs, projet de mariage, enfants…"></textarea></label>
+    <div class="row">
+      <label for="age_min">Âge recherché : de<input id="age_min" name="age_min" type="number" min="18" max="99" inputmode="numeric" placeholder="25"></label>
+      <label for="age_max">à (ans)<input id="age_max" name="age_max" type="number" min="18" max="99" inputmode="numeric" placeholder="40"></label>
+    </div>
+    <p style="margin:0;font-size:13px;color:var(--ivoire-doux)">💌 Vous recevrez un email quand un nouveau profil correspond à votre recherche (désactivable à tout moment).</p>
 
     <div class="kicker">3 · Vos photos</div>
     <label class="photo" for="photo">Photo de profil · affichée <strong>floutée</strong> sur l'annonce, nette seulement pour les personnes que vous acceptez<input id="photo" type="file" accept="image/*" hidden><span id="photo-txt">Ajouter ma photo</span><img id="photo-ap" alt="" hidden></label>

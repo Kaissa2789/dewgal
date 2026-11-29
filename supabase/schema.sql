@@ -81,3 +81,8 @@ alter table annonces add column if not exists edit_token uuid default gen_random
 alter table annonces add column if not exists photo_attente_path text;
 alter table annonces add column if not exists flou_attente_path text;
 create unique index if not exists annonces_edit_token_idx on annonces(edit_token);
+
+-- Alertes nouveaux profils (29/11)
+alter table annonces add column if not exists age_min int;
+alter table annonces add column if not exists age_max int;
+alter table annonces add column if not exists alertes boolean not null default true;
