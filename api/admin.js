@@ -41,6 +41,11 @@ export default async function handler(req, res) {
   }
 
   const id = parseInt(b.id, 10);
+  if (b.action === 'fermer') {
+    // ferme une conversation (demande) signalée
+    await sb.from('demandes').update({ status: 'expiree' }).eq('id', id);
+    return json(res, 200, { ok: true });
+  }
   const { data: a } = await sb.from('annonces').select('*').eq('id', id).single();
   if (!a) return json(res, 404, { error: 'Annonce introuvable' });
 
@@ -95,9 +100,13 @@ export default async function handler(req, res) {
   }
 
   if (b.action === 'retirer') {
-    await sb.from('annonces').update({ status: 'expiree' }).eq('id', id);
+    // retrait pour non-respect des règles : annonce retirée + conversations de cette annonce fermées
+    await sb.from('annonces').update({ status: 'expiree', expires_at: new Date().toISOString() }).eq('id', id);
+    await sb.from('demandes').update({ status: 'expiree' }).eq('annonce_id', id).in('status', ['envoyee', 'acceptee']);
     return json(res, 200, { ok: true });
   }
+
+
 
   return json(res, 400, { error: 'Action inconnue' });
 }

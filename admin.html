@@ -147,13 +147,15 @@ async function charger() {
     const r = el('div'); const une = a.featured_until && a.featured_until > new Date().toISOString();
     const lien = el('button', 'btn ghost small', '✉️ Lien modif'); lien.type = 'button'; lien.style.marginLeft = '8px';
     lien.onclick = async () => { lien.disabled = true; try { await api({ action: 'lien', id: a.id }); lien.textContent = 'Envoyé ✓'; } catch (e) { alerte(e); lien.disabled = false; } };
-    const droite = el('span', null, 'jusqu\'au ' + date(a.expires_at)); droite.append(lien);
+    const ret = el('button', 'btn ghost small', 'Retirer'); ret.type = 'button'; ret.style.marginLeft = '8px';
+    ret.onclick = async () => { if (ret.textContent !== 'Confirmer le retrait') { ret.textContent = 'Confirmer le retrait'; return; } ret.disabled = true; try { await api({ action: 'retirer', id: a.id }); await charger(); } catch (e) { alerte(e); ret.disabled = false; } };
+    const droite = el('span', null, 'jusqu\'au ' + date(a.expires_at)); droite.append(lien, ret);
     r.append(el('span', null, 'N°' + a.id + ' · ' + a.prenom + ', ' + a.age + ' ans' + (une ? ' · À la une' : '')), droite);
     p.append(r);
   }
   const dm = $('dem'); dm.innerHTML = '';
   if (!d.demandes.length) dm.append(el('div', null, 'Aucune demande pour le moment'));
-  for (const x of d.demandes) { const r = el('div'); r.append(el('span', null, (x.signalee ? '⚠️ ' : '') + x.prenom + ' → annonce N°' + x.annonce_id), el('span', null, (x.partage_at ? 'coordonnées échangées ✓' : (STATUTS[x.status] || x.status)) + (x.signalee ? ' · signalée' : '') + ' · ' + date(x.created_at))); dm.append(r); }
+  for (const x of d.demandes) { const r = el('div'); r.append(el('span', null, (x.signalee ? '⚠️ ' : '') + x.prenom + ' → annonce N°' + x.annonce_id), el('span', null, (x.partage_at ? 'coordonnées échangées ✓' : (STATUTS[x.status] || x.status)) + (x.signalee ? ' · signalée' : '') + ' · ' + date(x.created_at))); if (x.status === 'acceptee') { const f = el('button', 'btn ghost small', 'Fermer'); f.type = 'button'; f.style.marginLeft = '8px'; f.onclick = async () => { if (f.textContent !== 'Confirmer') { f.textContent = 'Confirmer'; return; } f.disabled = true; try { await api({ action: 'fermer', id: x.id }); await charger(); } catch (e) { alerte(e); f.disabled = false; } }; r.lastChild.append(f); } dm.append(r); }
 }
 
 function alerte(e) {
