@@ -61,6 +61,12 @@
       <div id="photos" class="grille"></div>
     </div>
 
+    <div id="np-wrap" style="display:flex;flex-direction:column;gap:10px" hidden>
+      <h2>Paiement non terminé</h2>
+      <p class="lead" style="font-size:14px">Formulaire rempli mais paiement abandonné (30 derniers jours). Si la personne t'a payée autrement (Wave, Orange Money…) ou si tu veux l'offrir, clique sur « Passer en vérification » : l'annonce arrive dans « À vérifier ».</p>
+      <div id="np" class="liste"></div>
+    </div>
+
     <div style="display:flex;flex-direction:column;gap:10px">
       <h2>En ligne</h2>
       <div id="pub" class="liste"></div>
@@ -139,6 +145,17 @@ async function charger() {
       try { await api({ action: 'photo_ko', id: a.id, motif: motif.value }); await charger(); } catch (e) { alerte(e); ok.disabled = ko.disabled = false; }
     };
     act.append(ok, ko); c.append(h, g, el('div', 'nom', a.prenom + ', ' + a.age + ' ans'), act, motif); ph.append(c);
+  }
+
+  const np = $('np'); np.innerHTML = ''; const lnp = d.nonPayees || [];
+  $('np-wrap').hidden = !lnp.length;
+  for (const x of lnp) {
+    const r = el('div');
+    const go = el('button', 'btn ghost small', 'Passer en vérification'); go.type = 'button'; go.style.marginLeft = '8px';
+    go.onclick = async () => { if (go.textContent !== 'Confirmer') { go.textContent = 'Confirmer'; return; } go.disabled = true; try { await api({ action: 'forcer', id: x.id }); await charger(); } catch (e) { alerte(e); go.disabled = false; } };
+    const droite = el('span', null, (x.formule === 'une' ? 'À la une 29 €' : 'Standard 19 €') + ' · ' + date(x.created_at)); droite.append(go);
+    r.append(el('span', null, 'N°' + x.id + ' · ' + x.prenom + ', ' + x.age + ' ans · ' + x.email + (x.telephone ? ' · ' + x.telephone : '')), droite);
+    np.append(r);
   }
 
   const p = $('pub'); p.innerHTML = '';

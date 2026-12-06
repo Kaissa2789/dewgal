@@ -37,7 +37,9 @@ export default async function handler(req, res) {
     }
     const { data: publiees } = await sb.from('annonces').select('id, prenom, age, genre, formule, published_at, expires_at, featured_until').eq('status', 'publiee').order('published_at', { ascending: false }).limit(50);
     const { data: demandes } = await sb.from('demandes').select('id, annonce_id, prenom, status, created_at, signalee, partage_at').neq('status', 'attente_paiement').order('created_at', { ascending: false }).limit(50);
-    return json(res, 200, { aVerifier: aVerifier || [], photos: photos || [], publiees: publiees || [], demandes: demandes || [] });
+    const depuis = new Date(Date.now() - 30 * 86400000).toISOString();
+    const { data: nonPayees } = await sb.from('annonces').select('id, prenom, age, genre, formule, email, telephone, created_at').eq('status', 'attente_paiement').gte('created_at', depuis).order('created_at', { ascending: false }).limit(50);
+    return json(res, 200, { aVerifier: aVerifier || [], photos: photos || [], publiees: publiees || [], demandes: demandes || [], nonPayees: nonPayees || [] });
   }
 
   const id = parseInt(b.id, 10);
@@ -48,6 +50,13 @@ export default async function handler(req, res) {
   }
   const { data: a } = await sb.from('annonces').select('*').eq('id', id).single();
   if (!a) return json(res, 404, { error: 'Annonce introuvable' });
+
+  if (b.action === 'forcer') {
+    // paiement reçu autrement (Wave, Orange Money, virement…) ou offert : l'annonce passe en vérification
+    if (a.status !== 'attente_paiement') return json(res, 409, { error: 'Annonce déjà payée ou traitée' });
+    await sb.from('annonces').update({ status: 'a_verifier', paid_at: new Date().toISOString() }).eq('id', id);
+    return json(res, 200, { ok: true });
+  }
 
   if (b.action === 'valider') {
     if (a.status !== 'a_verifier') return json(res, 409, { error: 'Annonce déjà traitée' });
