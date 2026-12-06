@@ -104,7 +104,7 @@ export default async function handler(req, res) {
     if (a.photo_path) await sb.storage.from('photos').remove([a.photo_path]);
     if (a.flou_path) await sb.storage.from('flous').remove([a.flou_path]);
     await sendEmail({ to: a.email, subject: 'Votre annonce Dewgal',
-      html: `<p>Bonjour ${esc(a.prenom)},</p><p>Nous n'avons pas pu valider votre annonce${b.motif ? ` : ${esc(b.motif)}` : ''}.</p><p>Vous êtes intégralement remboursé·e (sous 5 à 10 jours). Vous pouvez en publier une nouvelle à tout moment.</p>` });
+      html: `<p>Bonjour ${esc(a.prenom)},</p><p>Nous n'avons pas pu valider votre annonce${b.motif ? ` : ${esc(b.motif)}` : ''}.</p>${a.payment_intent ? '<p>Vous êtes intégralement remboursé·e (sous 5 à 10 jours).</p>' : ''}<p>Vous pouvez en publier une nouvelle à tout moment.</p>` });
     return json(res, 200, { ok: true });
   }
 
