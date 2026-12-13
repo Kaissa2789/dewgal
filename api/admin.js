@@ -1,4 +1,4 @@
-import { db, stripe, json, readBody, isAdmin, sendEmail, bouton, esc, addDays, SITE, DUREE_ANNONCE_JOURS, DUREE_UNE_JOURS } from './_lib.js';
+import { db, stripe, json, readBody, isAdmin, sendEmail, bouton, esc, addDays, dateAppel, SITE, DUREE_ANNONCE_JOURS, DUREE_UNE_JOURS } from './_lib.js';
 
 // POST /api/admin  (en-tête x-admin-password)
 //   { action: 'liste' }                         → annonces à vérifier + dernières publiées + stats
@@ -45,10 +45,35 @@ export default async function handler(req, res) {
     }
     const depuis = new Date(Date.now() - 30 * 86400000).toISOString();
     const { data: nonPayees } = await sb.from('annonces').select('id, prenom, age, genre, formule, email, telephone, created_at').eq('status', 'attente_paiement').gte('created_at', depuis).order('created_at', { ascending: false }).limit(50);
-    return json(res, 200, { aVerifier: aVerifier || [], photos: photos || [], publiees: publiees || [], demandes: demandes || [], nonPayees: nonPayees || [] });
+    const { data: creneaux } = await sb.from('creneaux').select('id, debut, statut, hold_until, prenom, email, telephone, objet').gte('debut', new Date(Date.now() - 86400000).toISOString()).neq('statut', 'annule').order('debut').limit(100);
+    return json(res, 200, { aVerifier: aVerifier || [], photos: photos || [], publiees: publiees || [], demandes: demandes || [], nonPayees: nonPayees || [], creneaux: creneaux || [] });
   }
 
   const id = parseInt(b.id, 10);
+  if (b.action === 'creneau_ajout') {
+    const dates = (Array.isArray(b.debuts) ? b.debuts : []).map((x) => new Date(x)).filter((x) => !isNaN(x) && x > new Date()).slice(0, 50);
+    if (!dates.length) return json(res, 400, { error: 'Date invalide ou passée' });
+    const { error } = await sb.from('creneaux').upsert(dates.map((x) => ({ debut: x.toISOString() })), { onConflict: 'debut', ignoreDuplicates: true });
+    if (error) return json(res, 500, { error: /creneaux/.test(error.message) ? 'Lance d’abord le SQL « creneaux » dans Supabase' : error.message });
+    return json(res, 200, { ok: true });
+  }
+
+  if (b.action === 'creneau_suppr') {
+    const { data } = await sb.from('creneaux').delete().eq('id', id).eq('statut', 'libre').select('id');
+    if (!data || !data.length) return json(res, 409, { error: 'Créneau déjà réservé : utilise « Annuler et rembourser »' });
+    return json(res, 200, { ok: true });
+  }
+
+  if (b.action === 'creneau_annuler') {
+    const { data: c } = await sb.from('creneaux').select('*').eq('id', id).single();
+    if (!c || c.statut !== 'reserve') return json(res, 409, { error: 'Ce créneau n’est pas réservé' });
+    if (c.payment_intent) { try { await stripe().refunds.create({ payment_intent: c.payment_intent }); } catch (e) { console.error(e); } }
+    await sb.from('creneaux').update({ statut: 'annule' }).eq('id', id);
+    await sendEmail({ to: c.email, subject: 'Votre appel Dewgal est annulé',
+      html: `<p>Bonjour ${esc(c.prenom)},</p><p>Votre appel du ${esc(dateAppel(c.debut))} est annulé${b.motif ? ` : ${esc(b.motif)}` : ''}.</p><p>Vous êtes intégralement remboursé·e (sous 5 à 10 jours).</p>${bouton(`${SITE}/appel.html`, 'Réserver un autre créneau')}` });
+    return json(res, 200, { ok: true });
+  }
+
   if (b.action === 'relancer') {
     // renvoie à la personne de l'annonce l'email « J'accepte / Je refuse » d'une demande en attente
     const { data: d } = await sb.from('demandes').select('*').eq('id', id).single();

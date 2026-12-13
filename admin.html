@@ -73,6 +73,17 @@
     </div>
 
     <div style="display:flex;flex-direction:column;gap:10px">
+      <h2>Appels 20 min · mes disponibilités</h2>
+      <p class="lead" style="font-size:14px">Ajoute tes créneaux (heure de Paris). Ils apparaissent sur dewgal.fr/appel.html. Plusieurs créneaux à la suite sont espacés de 30 min (20 min d'appel + 10 min de pause).</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+        <label for="cr-debut" style="flex:1;min-width:200px">Premier créneau<input id="cr-debut" type="datetime-local" step="300"></label>
+        <label for="cr-nb">Nombre<select id="cr-nb"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>6</option></select></label>
+        <button class="btn small" type="button" id="cr-ajout">Ajouter</button>
+      </div>
+      <div id="cren" class="liste"></div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px">
       <h2>Dernières demandes</h2>
       <div id="dem" class="liste"></div>
     </div>
@@ -170,6 +181,27 @@ async function charger() {
     r.append(el('span', null, 'N°' + a.id + ' · ' + a.prenom + ', ' + a.age + ' ans' + (une ? ' · À la une' : '')), droite);
     p.append(r);
   }
+  const cr = $('cren'); cr.innerHTML = ''; const lcr = d.creneaux || [];
+  if (!lcr.length) cr.append(el('p', 'vide', 'Aucun créneau à venir. Ajoute tes disponibilités ci-dessus.'));
+  for (const c of lcr) {
+    const r = el('div');
+    const quand = new Date(c.debut).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const enAttente = c.statut === 'attente' && c.hold_until > new Date().toISOString();
+    const etat = c.statut === 'reserve' ? '📞 Réservé' : enAttente ? '⏳ Paiement en cours' : 'Libre';
+    const droite = el('span', null, etat);
+    if (c.statut === 'reserve') {
+      const an = el('button', 'btn ghost small', 'Annuler et rembourser'); an.type = 'button'; an.style.marginLeft = '8px';
+      an.onclick = async () => { if (an.textContent !== 'Confirmer') { an.textContent = 'Confirmer'; return; } an.disabled = true; try { await api({ action: 'creneau_annuler', id: c.id }); await charger(); } catch (e) { alerte(e); an.disabled = false; } };
+      droite.append(an);
+    } else if (!enAttente) {
+      const sp = el('button', 'btn ghost small', 'Supprimer'); sp.type = 'button'; sp.style.marginLeft = '8px';
+      sp.onclick = async () => { sp.disabled = true; try { await api({ action: 'creneau_suppr', id: c.id }); await charger(); } catch (e) { alerte(e); sp.disabled = false; } };
+      droite.append(sp);
+    }
+    const gauche = el('span', null, quand + (c.statut === 'reserve' ? ' · ' + c.prenom + ' · 📞 ' + c.telephone + (c.objet ? ' · « ' + c.objet + ' »' : '') : ''));
+    r.append(gauche, droite); cr.append(r);
+  }
+
   const dm = $('dem'); dm.innerHTML = '';
   if (!d.demandes.length) dm.append(el('div', null, 'Aucune demande pour le moment'));
   for (const x of d.demandes) { const r = el('div'); r.append(el('span', null, (x.signalee ? '⚠️ ' : '') + x.prenom + ' → annonce N°' + x.annonce_id), el('span', null, (x.partage_at ? 'coordonnées échangées ✓' : (STATUTS[x.status] || x.status)) + (x.signalee ? ' · signalée' : '') + ' · ' + date(x.created_at))); if (x.status === 'envoyee') { const rl = el('button', 'btn ghost small', 'Relancer'); rl.type = 'button'; rl.style.marginLeft = '8px'; rl.onclick = async () => { rl.disabled = true; try { await api({ action: 'relancer', id: x.id }); rl.textContent = 'Relancé ✓'; } catch (e) { alerte(e); rl.disabled = false; } }; r.lastChild.append(rl); } if (x.status === 'acceptee') { const f = el('button', 'btn ghost small', 'Fermer'); f.type = 'button'; f.style.marginLeft = '8px'; f.onclick = async () => { if (f.textContent !== 'Confirmer') { f.textContent = 'Confirmer'; return; } f.disabled = true; try { await api({ action: 'fermer', id: x.id }); await charger(); } catch (e) { alerte(e); f.disabled = false; } }; r.lastChild.append(f); } const voir = el('button', 'btn ghost small', 'Voir'); voir.type = 'button'; voir.style.marginLeft = '8px';
@@ -194,6 +226,14 @@ $('login').addEventListener('submit', async (ev) => {
 });
 $('refresh').onclick = () => charger().catch(alerte);
 if (MDP) charger().catch(alerte);
+$('cr-ajout').onclick = async () => {
+  const v = $('cr-debut').value; if (!v) return alerte(new Error('Choisis la date et l’heure du premier créneau'));
+  const t0 = new Date(v).getTime(); const n = parseInt($('cr-nb').value, 10);
+  const debuts = Array.from({ length: n }, (_, i) => new Date(t0 + i * 30 * 60000).toISOString());
+  const btn = $('cr-ajout'); btn.disabled = true;
+  try { await api({ action: 'creneau_ajout', debuts }); $('cr-debut').value = ''; await charger(); } catch (e) { alerte(e); }
+  btn.disabled = false;
+};
 </script>
 </body>
 </html>

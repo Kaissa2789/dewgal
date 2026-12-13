@@ -32,6 +32,9 @@ if (type === 'annonce') {
 } else if (type === 'demande') {
   document.getElementById('t').textContent = 'Votre demande est envoyée';
   document.getElementById('p').textContent = "La personne reçoit votre message maintenant. Si elle accepte, vous recevrez sa photo et le lien de votre conversation privée par email. Sans réponse sous 7 jours, vous êtes remboursé·e automatiquement.";
+} else if (type === 'appel') {
+  document.getElementById('t').textContent = 'Votre appel est réservé';
+  document.getElementById('p').textContent = "Vous allez recevoir un email de confirmation avec la date et l'heure. Nous vous appellerons au numéro indiqué : soyez disponible quelques minutes avant.";
 }
 </script>
 </body>

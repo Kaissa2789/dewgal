@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a0d16">
+<title>Appel conseil 20 min · Dewgal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/assets/icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dewgal">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/assets/pwa.js" defer></script>
+</head>
+<body>
+<main class="wrap narrow">
+  <div class="top"><a class="logo" href="/">DEWGAL</a><a href="/annonces.html">Voir les annonces</a></div>
+  <header style="display:flex;flex-direction:column;gap:10px">
+    <div class="kicker">Appel conseil · 20 min · 20 €</div>
+    <h1>Parlons de <em>votre recherche</em></h1>
+    <p class="lead">Un appel de 20 minutes pour parler de ce que vous cherchez, de votre annonce, ou de vos questions sur la rencontre et le mariage. Choisissez votre créneau, nous vous appelons à l'heure prévue.</p>
+  </header>
+  <p class="erreur" id="err" hidden></p>
+  <form class="f" id="form" novalidate>
+    <div class="kicker">1 · Choisissez un créneau <span style="text-transform:none;letter-spacing:0">(heure de Paris)</span></div>
+    <div id="creneaux" style="display:flex;flex-direction:column;gap:14px"><p class="lead" style="font-size:15px">Chargement des créneaux…</p></div>
+    <div class="kicker" style="margin-top:12px">2 · Vos informations</div>
+    <label for="prenom">Prénom<input id="prenom" name="prenom" required maxlength="40" autocomplete="given-name"></label>
+    <label for="telephone">Téléphone (avec l'indicatif du pays)<input id="telephone" name="telephone" required maxlength="30" inputmode="tel" autocomplete="tel" placeholder="+33 6 12 34 56 78"></label>
+    <label for="email">Email<input id="email" name="email" type="email" required maxlength="120" autocomplete="email"></label>
+    <label for="objet">De quoi souhaitez-vous parler ? (facultatif)<textarea id="objet" name="objet" maxlength="600" placeholder="Ma recherche, mon annonce, mes questions…"></textarea></label>
+    <label class="consent" for="ok"><input id="ok" type="checkbox" required><span>J'accepte les <a href="/cgu.html" target="_blank">CGV</a>. Je demande que l'appel ait lieu avant la fin du délai de rétractation de 14 jours et je reconnais perdre ce droit une fois l'appel effectué. Annulation remboursée jusqu'à 24 h avant l'appel.</span></label>
+    <button class="cta" type="submit" id="go">Réserver et payer 20 €</button>
+    <p style="margin:0;font-size:13px;color:var(--ivoire-doux)">Paiement sécurisé par Stripe. Vous recevez la confirmation par email.</p>
+  </form>
+  <footer><span><a href="/mentions-legales.html">Mentions légales</a> · <a href="/cgu.html">CGU et CGV</a> · <a href="/regles.html">Règles</a> · <a href="/confidentialite.html">Confidentialité</a></span></footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+function erreur(m) { $('err').textContent = m; $('err').hidden = false; $('err').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+const fmtJour = (d) => d.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' });
+const fmtHeure = (d) => d.toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });
+fetch('/api/appel').then((r) => r.json()).then((j) => {
+  const box = $('creneaux'); box.innerHTML = '';
+  const l = j.creneaux || [];
+  if (!l.length) { box.append(el('p', 'lead', 'Aucun créneau disponible pour le moment. Revenez bientôt, de nouveaux créneaux sont ajoutés chaque semaine.')); $('go').disabled = true; return; }
+  const jours = {};
+  for (const c of l) { const d = new Date(c.debut); (jours[fmtJour(d)] ||= []).push([c, d]); }
+  for (const [jour, cs] of Object.entries(jours)) {
+    const g = el('div'); g.append(el('div', null, jour.charAt(0).toUpperCase() + jour.slice(1)));
+    const row = el('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:6px';
+    for (const [c, d] of cs) {
+      const lab = el('label', 'formule'); lab.style.cssText = 'flex:0 0 auto;padding:10px 14px;align-items:center';
+      const i = el('input'); i.type = 'radio'; i.name = 'creneau'; i.value = c.id; i.id = 'c' + c.id; lab.htmlFor = i.id;
+      lab.append(i, el('span', null, fmtHeure(d))); row.append(lab);
+    }
+    g.append(row); box.append(g);
+  }
+}).catch(() => { $('creneaux').innerHTML = ''; $('creneaux').append(el('p', 'lead', 'Chargement impossible, rafraîchissez la page.')); });
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('err').hidden = true;
+  const c = document.querySelector('input[name=creneau]:checked');
+  if (!c) return erreur('Choisissez un créneau.');
+  if (!$('prenom').value.trim() || !$('telephone').value.trim()) return erreur('Merci d’indiquer votre prénom et votre téléphone.');
+  if (!$('email').checkValidity() || !$('email').value) return erreur('Adresse email invalide.');
+  if (!$('ok').checked) return erreur('Merci de cocher la case de consentement.');
+  const btn = $('go'); btn.disabled = true; btn.textContent = 'Redirection vers le paiement…';
+  try {
+    const r = await fetch('/api/appel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: c.value, prenom: $('prenom').value, telephone: $('telephone').value, email: $('email').value, objet: $('objet').value, consent: true }) });
+    const j = await r.json().catch(() => ({ error: 'Le serveur ne répond pas (' + r.status + '). Réessayez.' }));
+    if (!r.ok || !j.url) throw new Error(j.error || 'Une erreur est survenue.');
+    location.href = j.url;
+  } catch (x) { erreur(x.message); btn.disabled = false; btn.textContent = 'Réserver et payer 20 €'; }
+});
+</script>
+</body>
+</html>

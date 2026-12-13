@@ -1,4 +1,4 @@
-import { db, stripe, json, sendEmail, bouton, esc, addDays, SITE, DELAI_REPONSE_JOURS } from './_lib.js';
+import { db, stripe, json, sendEmail, bouton, esc, addDays, dateAppel, SITE, DELAI_REPONSE_JOURS } from './_lib.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -70,6 +70,23 @@ ${bouton(`${base}&r=oui`, 'J\'accepte la mise en relation')}
         subject: 'Votre demande a bien été transmise',
         html: `<p>Bonjour ${esc(d.prenom)},</p><p>Votre demande a été transmise à ${esc(a.prenom)} (annonce N°${a.id}). Vous serez prévenu·e par email de sa réponse.</p><p>Sans réponse sous ${DELAI_REPONSE_JOURS} jours, vous serez remboursé·e automatiquement.</p>`,
       });
+    }
+  }
+  if (type === 'appel') {
+    const { data: c } = await sb.from('creneaux')
+      .update({ statut: 'reserve', paid_at: now, payment_intent: s.payment_intent, hold_until: null })
+      .eq('id', id).eq('statut', 'attente').select('*').maybeSingle();
+    if (c) {
+      const quand = dateAppel(c.debut);
+      await sendEmail({ to: c.email, subject: `Votre appel Dewgal est réservé · ${quand}`,
+        html: `<p>Bonjour ${esc(c.prenom)},</p><p>Votre appel conseil de 20 minutes est confirmé :</p><p style="font-size:18px"><strong>${esc(quand)}</strong></p><p>Nous vous appellerons au <strong>${esc(c.telephone)}</strong>. Soyez disponible quelques minutes avant, dans un endroit calme.</p><p style="font-size:13px;color:#cdbfae">Besoin d'annuler ? Répondez à cet email au moins 24 h avant l'appel : vous serez remboursé·e. Moins de 24 h avant, l'appel n'est pas remboursé.</p>` });
+      if (process.env.ADMIN_EMAIL)
+        await sendEmail({ to: process.env.ADMIN_EMAIL, subject: `📞 Appel réservé · ${c.prenom} · ${quand}`,
+          html: `<p><strong>${esc(c.prenom)}</strong> a réservé (20 € payés) :</p><p><strong>${esc(quand)}</strong></p><p>📞 ${esc(c.telephone)}<br>✉️ ${esc(c.email)}</p><p>Objet : « ${esc(c.objet || '—')} »</p>` });
+    } else {
+      // paiement arrivé après expiration du créneau ou créneau déjà pris : on rembourse
+      if (s.payment_intent) { try { await stripe().refunds.create({ payment_intent: s.payment_intent }); } catch (e) { console.error(e); } }
+      if (process.env.ADMIN_EMAIL) await sendEmail({ to: process.env.ADMIN_EMAIL, subject: '⚠️ Appel remboursé automatiquement', html: `<p>Un paiement d'appel (créneau ${esc(id)}) est arrivé alors que le créneau n'était plus disponible : il a été remboursé.</p>` });
     }
   }
   return json(res, 200, { ok: true });

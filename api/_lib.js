@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import Stripe from 'stripe';
 import webpush from 'web-push';
 
-export const PRIX = { standard: 1900, une: 2900, demande: 990 }; // en centimes
+export const PRIX = { standard: 1900, une: 2900, demande: 990, appel: 2000 }; // en centimes
 export const DUREE_ANNONCE_JOURS = 30;
 export const DUREE_UNE_JOURS = 7;
 export const DELAI_REPONSE_JOURS = 7;
@@ -140,4 +140,9 @@ export function lireTranche(b) {
   min = min >= 18 && min <= 99 ? min : null; max = max >= 18 && max <= 99 ? max : null;
   if (min && max && min > max) [min, max] = [max, min];
   return { age_min: min, age_max: max };
+}
+
+// Date d'un créneau d'appel, en heure de Paris
+export function dateAppel(iso) {
+  return new Date(iso).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + ' (heure de Paris)';
 }
