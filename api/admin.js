@@ -36,7 +36,13 @@ export default async function handler(req, res) {
       a.photo_url = x.data?.signedUrl || null; a.nouvelle_url = y.data?.signedUrl || null;
     }
     const { data: publiees } = await sb.from('annonces').select('id, prenom, age, genre, formule, published_at, expires_at, featured_until').eq('status', 'publiee').order('published_at', { ascending: false }).limit(50);
-    const { data: demandes } = await sb.from('demandes').select('id, annonce_id, prenom, status, created_at, signalee, partage_at').neq('status', 'attente_paiement').order('created_at', { ascending: false }).limit(50);
+    const { data: demandes } = await sb.from('demandes').select('id, annonce_id, prenom, age, email, telephone, message, photo_path, status, created_at, signalee, partage_at').neq('status', 'attente_paiement').order('created_at', { ascending: false }).limit(50);
+    const chemins = (demandes || []).map((x) => x.photo_path).filter(Boolean);
+    if (chemins.length) {
+      const { data: urls } = await sb.storage.from('photos').createSignedUrls(chemins, 900);
+      const parChemin = Object.fromEntries((urls || []).map((u) => [u.path, u.signedUrl]));
+      for (const x of demandes) x.photo_url = parChemin[x.photo_path] || null;
+    }
     const depuis = new Date(Date.now() - 30 * 86400000).toISOString();
     const { data: nonPayees } = await sb.from('annonces').select('id, prenom, age, genre, formule, email, telephone, created_at').eq('status', 'attente_paiement').gte('created_at', depuis).order('created_at', { ascending: false }).limit(50);
     return json(res, 200, { aVerifier: aVerifier || [], photos: photos || [], publiees: publiees || [], demandes: demandes || [], nonPayees: nonPayees || [] });
