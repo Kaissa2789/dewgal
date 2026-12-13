@@ -35,7 +35,7 @@ export default async function handler(req, res) {
       ]);
       a.photo_url = x.data?.signedUrl || null; a.nouvelle_url = y.data?.signedUrl || null;
     }
-    const { data: publiees } = await sb.from('annonces').select('id, prenom, age, genre, formule, published_at, expires_at, featured_until').eq('status', 'publiee').order('published_at', { ascending: false }).limit(50);
+    const { data: publiees } = await sb.from('annonces').select('*').eq('status', 'publiee').order('published_at', { ascending: false }).limit(50);
     const { data: demandes } = await sb.from('demandes').select('id, annonce_id, prenom, age, email, telephone, message, photo_path, status, created_at, signalee, partage_at').neq('status', 'attente_paiement').order('created_at', { ascending: false }).limit(50);
     const chemins = (demandes || []).map((x) => x.photo_path).filter(Boolean);
     if (chemins.length) {

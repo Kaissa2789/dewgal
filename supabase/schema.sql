@@ -86,3 +86,6 @@ create unique index if not exists annonces_edit_token_idx on annonces(edit_token
 alter table annonces add column if not exists age_min int;
 alter table annonces add column if not exists age_max int;
 alter table annonces add column if not exists alertes boolean not null default true;
+
+-- Accord facultatif agence Liora (14/12)
+alter table annonces add column if not exists consent_liora boolean not null default false;

@@ -178,7 +178,7 @@ async function charger() {
     const ret = el('button', 'btn ghost small', 'Retirer'); ret.type = 'button'; ret.style.marginLeft = '8px';
     ret.onclick = async () => { if (ret.textContent !== 'Confirmer le retrait') { ret.textContent = 'Confirmer le retrait'; return; } ret.disabled = true; try { await api({ action: 'retirer', id: a.id }); await charger(); } catch (e) { alerte(e); ret.disabled = false; } };
     const droite = el('span', null, 'jusqu\'au ' + date(a.expires_at)); droite.append(lien, ret);
-    r.append(el('span', null, 'N°' + a.id + ' · ' + a.prenom + ', ' + a.age + ' ans' + (une ? ' · À la une' : '')), droite);
+    r.append(el('span', null, 'N°' + a.id + ' · ' + a.prenom + ', ' + a.age + ' ans' + (une ? ' · À la une' : '') + (a.consent_liora ? ' · 💍 OK Liora' : '')), droite);
     p.append(r);
   }
   const cr = $('cren'); cr.innerHTML = ''; const lcr = d.creneaux || [];

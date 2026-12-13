@@ -27,6 +27,7 @@ async function traiter(req, res) {
     email: clean(b.email, 120),
     telephone: clean(b.telephone, 30),
     consent: b.consent === true,
+    consent_liora: b.consent_liora === true,
   };
   if (!genre || !annonce.prenom || !(age >= 18 && age <= 99) || !annonce.description || !annonce.recherche)
     return json(res, 400, { error: 'Merci de remplir tous les champs obligatoires.' });
@@ -42,9 +43,9 @@ async function traiter(req, res) {
 
   const sb = db();
   let { data: row, error } = await sb.from('annonces').insert(annonce).select('id').single();
-  if (error && /passions|enfants|age_m/.test(error.message || '')) {
+  if (error && /passions|enfants|age_m|consent_liora/.test(error.message || '')) {
     // colonnes pas encore créées dans Supabase : on enregistre sans ces champs
-    const { passions, enfants, veut_enfants, age_min, age_max, ...base } = annonce;
+    const { passions, enfants, veut_enfants, age_min, age_max, consent_liora, ...base } = annonce;
     ({ data: row, error } = await sb.from('annonces').insert(base).select('id').single());
   }
   if (error) return json(res, 500, { error: 'Enregistrement impossible, réessayez.' });

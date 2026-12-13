@@ -50,6 +50,7 @@
       <label for="age_min">Âge recherché : de<input id="age_min" name="age_min" type="number" min="18" max="99" inputmode="numeric" placeholder="25"></label>
       <label for="age_max">à (ans)<input id="age_max" name="age_max" type="number" min="18" max="99" inputmode="numeric" placeholder="40"></label>
     </div>
+    <label class="consent" for="liora"><input id="liora" type="checkbox"><span>J'accepte que l'agence matrimoniale <a href="https://agence-liora.fr" target="_blank">Liora</a> (même éditeur, Glow Hub SASU) consulte mon annonce et me contacte pour me proposer un profil compatible parmi ses client·e·s. Je peux retirer cet accord à tout moment.</span></label>
     <label class="consent" for="alertes"><input id="alertes" type="checkbox"><span>💌 Me prévenir par email quand un nouveau profil correspond à ma recherche</span></label>
     <button class="cta" type="submit" id="go">Enregistrer</button>
 
@@ -85,6 +86,7 @@ fetch('/api/modifier?t=' + encodeURIComponent(T)).then((r) => r.json().then((j) 
   $('intro').textContent = j.prenom + ', ' + j.age + ' ans · annonce N°' + j.id + (j.status === 'a_verifier' ? ' · en cours de vérification' : ' · en ligne');
   for (const k of CHAMPS) $(k).value = j[k] ?? '';
   $('alertes').checked = j.alertes !== false;
+  $('liora').checked = j.consent_liora === true;
   if (j.photo_en_attente) $('photo-info').textContent = 'Une nouvelle photo est déjà en cours de vérification. Vous pouvez la remplacer.';
   $('form').hidden = false;
 }).catch(() => { $('intro').textContent = 'Chargement impossible. Vérifiez votre connexion.'; });
@@ -93,7 +95,7 @@ $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!$('description').value.trim() || !$('recherche').value.trim()) return erreur('La description et la recherche sont obligatoires.');
   const btn = $('go'); btn.disabled = true; btn.textContent = 'Enregistrement…';
-  try { const d = {}; for (const k of CHAMPS) d[k] = $(k).value; d.alertes = $('alertes').checked; await post({ action: 'enregistrer', ...d }); bravo('C’est enregistré ✓ Votre annonce est à jour (environ 1 minute pour apparaître sur le site).'); }
+  try { const d = {}; for (const k of CHAMPS) d[k] = $(k).value; d.alertes = $('alertes').checked; d.consent_liora = $('liora').checked; await post({ action: 'enregistrer', ...d }); bravo('C’est enregistré ✓ Votre annonce est à jour (environ 1 minute pour apparaître sur le site).'); }
   catch (x) { erreur(x.message); }
   btn.disabled = false; btn.textContent = 'Enregistrer';
 });

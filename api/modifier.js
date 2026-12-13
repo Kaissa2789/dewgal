@@ -37,6 +37,7 @@ async function traiter(req, res) {
       flou: flouUrl(a.flou_path), photo_en_attente: Boolean(a.photo_attente_path) };
     for (const k of CHAMPS) out[k] = a[k] ?? '';
     out.alertes = a.alertes !== false;
+    out.consent_liora = a.consent_liora === true;
     return json(res, 200, out);
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'Méthode non autorisée' });
@@ -53,12 +54,12 @@ async function traiter(req, res) {
       enfants: ['0', '1', '2', '3', '4+'].includes(b.enfants) ? b.enfants : null,
       veut_enfants: ['oui', 'ouvert', 'non'].includes(b.veut_enfants) ? b.veut_enfants : null,
       description: clean(b.description, 400), recherche: clean(b.recherche, 500),
-      ...lireTranche(b), alertes: b.alertes !== false,
+      ...lireTranche(b), alertes: b.alertes !== false, consent_liora: b.consent_liora === true,
     };
     if (!maj.description || !maj.recherche) return json(res, 400, { error: 'La description et la recherche sont obligatoires.' });
     let { error } = await sb.from('annonces').update(maj).eq('id', a.id);
-    if (error && /age_m|alertes/.test(error.message || '')) {
-      const { age_min, age_max, alertes, ...base } = maj;
+    if (error && /age_m|alertes|consent_liora/.test(error.message || '')) {
+      const { age_min, age_max, alertes, consent_liora, ...base } = maj;
       ({ error } = await sb.from('annonces').update(base).eq('id', a.id));
     }
     if (error) return json(res, 500, { error: 'Enregistrement impossible, réessayez.' });
