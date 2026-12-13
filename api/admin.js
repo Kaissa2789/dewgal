@@ -43,6 +43,22 @@ export default async function handler(req, res) {
   }
 
   const id = parseInt(b.id, 10);
+  if (b.action === 'relancer') {
+    // renvoie à la personne de l'annonce l'email « J'accepte / Je refuse » d'une demande en attente
+    const { data: d } = await sb.from('demandes').select('*').eq('id', id).single();
+    if (!d || d.status !== 'envoyee') return json(res, 409, { error: 'Cette demande n’est plus en attente' });
+    const { data: an } = await sb.from('annonces').select('id, prenom, email').eq('id', d.annonce_id).single();
+    if (!an) return json(res, 404, { error: 'Annonce introuvable' });
+    const base = `${SITE}/api/repondre?t=${d.token}`;
+    await sendEmail({ to: an.email, subject: `Rappel · ${d.prenom}, ${d.age} ans, souhaite faire votre connaissance`,
+      html: `<p>Bonjour ${esc(an.prenom)},</p><p>Petit rappel : une personne souhaite faire votre connaissance suite à votre annonce N°${an.id} sur Dewgal.</p>
+<p style="border-left:2px solid #e3b3b0;padding-left:14px"><strong>${esc(d.prenom)}, ${d.age} ans</strong><br>${esc(d.message || '').replace(/\n/g, '<br>')}</p>
+<p>Si vous acceptez, vous découvrirez sa photo et une conversation privée s'ouvrira entre vous. Vos coordonnées restent cachées tant que vous ne décidez pas de les partager.</p>
+${bouton(`${base}&r=oui`, 'J\'accepte la mise en relation')}
+<p><a href="${base}&r=non" style="color:#cdbfae">Je préfère refuser</a></p>` });
+    return json(res, 200, { ok: true });
+  }
+
   if (b.action === 'fermer') {
     // ferme une conversation (demande) signalée
     await sb.from('demandes').update({ status: 'expiree' }).eq('id', id);
