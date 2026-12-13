@@ -28,5 +28,15 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/alertes",
+      "destination": "/api/modifier?off=alertes"
+    },
+    {
+      "source": "/api/manifest",
+      "destination": "/api/push"
+    }
   ]
 }
