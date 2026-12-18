@@ -177,9 +177,13 @@ async function charger() {
     lien.onclick = async () => { lien.disabled = true; try { await api({ action: 'lien', id: a.id }); lien.textContent = 'Envoyé ✓'; } catch (e) { alerte(e); lien.disabled = false; } };
     const ret = el('button', 'btn ghost small', 'Retirer'); ret.type = 'button'; ret.style.marginLeft = '8px';
     ret.onclick = async () => { if (ret.textContent !== 'Confirmer le retrait') { ret.textContent = 'Confirmer le retrait'; return; } ret.disabled = true; try { await api({ action: 'retirer', id: a.id }); await charger(); } catch (e) { alerte(e); ret.disabled = false; } };
-    const droite = el('span', null, 'jusqu\'au ' + date(a.expires_at)); droite.append(lien, ret);
+    const voir = el('button', 'btn ghost small', 'Contact'); voir.type = 'button'; voir.style.marginLeft = '8px';
+    const det = el('div'); det.style.cssText = 'display:none;padding:8px 0 12px;font-size:14px;line-height:1.7';
+    det.append(el('div', null, '✉️ ' + (a.email || '—')), el('div', null, '📞 ' + (a.telephone || 'pas de téléphone')));
+    voir.onclick = () => { const o = det.style.display === 'none'; det.style.display = o ? 'block' : 'none'; voir.textContent = o ? 'Masquer' : 'Contact'; };
+    const droite = el('span', null, 'jusqu\'au ' + date(a.expires_at)); droite.append(voir, lien, ret);
     r.append(el('span', null, 'N°' + a.id + ' · ' + a.prenom + ', ' + a.age + ' ans' + (une ? ' · À la une' : '') + (a.consent_liora ? ' · 💍 OK Liora' : '')), droite);
-    p.append(r);
+    p.append(r, det);
   }
   const cr = $('cren'); cr.innerHTML = ''; const lcr = d.creneaux || [];
   if (!lcr.length) cr.append(el('p', 'vide', 'Aucun créneau à venir. Ajoute tes disponibilités ci-dessus.'));
